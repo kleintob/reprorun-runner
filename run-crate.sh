@@ -1,6 +1,6 @@
 #!/bin/sh
 # ---------------------------------------------------------------------------
-# ReproRun crate runner v0.1 (profile: PROFILE.md).
+# ReproRun crate runner v0.1.1 (profile: PROFILE.md).
 #
 # Reads exactly one crate that conforms to the profile from $RR_INPUT
 # (default /input, read-only), checks it completely, places the named
@@ -171,7 +171,13 @@ jq -n --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMEN
     run:{network_observed:$net, started_utc:$s, ended_utc:$e},
     signed:false}' > "$OUT/runner-manifest.json"
 
-jq -n --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMENT" \
+# name, description, datePublished and license are mandatory in RO-Crate 1.1. The
+# runner does not decide on a licence; it repeats what the submitted crate states.
+LICENSE=$(jq -r "$G[] | select(.\"@id\"==\"./\") | .license
+    | if type==\"object\" then .\"@id\" else . end
+    | if type==\"string\" then . else \"none stated\" end" ro-crate-metadata.json)
+jq -n --arg license "Licence stated by the submitted crate: $LICENSE" \
+      --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMENT" \
       --arg main "$MAIN" --arg s "$STARTED" --arg e "$ENDED" --arg digest "$RUN_DIGEST" \
       --argjson data "$data_json" --argjson outputs "$out_json" --arg status "$status" \
   '{"@context":["https://w3id.org/ro/crate/1.1/context",
@@ -180,6 +186,8 @@ jq -n --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMEN
       [{"@id":"ro-crate-metadata.json","@type":"CreativeWork",
         "conformsTo":{"@id":"https://w3id.org/ro/crate/1.1"},"about":{"@id":"./"}},
        {"@id":"./","@type":"Dataset","name":"Result of a ReproRun crate run",
+        "description":"Outputs, logs and unsigned manifest written by the ReproRun crate runner for one submitted crate.",
+        "datePublished":$e,"license":$license,
         "conformsTo":[{"@id":"https://w3id.org/ro/wfrun/process/0.5"}],
         "mentions":{"@id":"#run"},
         "hasPart":([$outputs[] | {"@id":.path}] + [{"@id":"runner-manifest.json"},{"@id":"runner.log"},{"@id":"command.log"}])},
