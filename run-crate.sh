@@ -1,6 +1,6 @@
 #!/bin/sh
 # ---------------------------------------------------------------------------
-# ReproRun crate runner v0.1.1 (profile: PROFILE.md).
+# ReproRun crate runner v0.1.2 (profile: PROFILE.md).
 #
 # Reads exactly one crate that conforms to the profile from $RR_INPUT
 # (default /input, read-only), checks it completely, places the named
@@ -86,6 +86,11 @@ echo "$SPEC" | jq -e '."reprorun:command" | type=="array" and length>0 and all(t
     || refuse "reprorun:command must be a non-empty array of strings"
 echo "$SPEC" | jq -e '."reprorun:outputs" | type=="array" and length>0 and all(type=="string")' >/dev/null \
     || refuse "reprorun:outputs must be a non-empty array of strings"
+# For the result crate (mandatory in RO-Crate 1.1). Read before the run: afterwards the
+# analysis may have changed the work copy. The runner only repeats what the crate states.
+LICENSE=$(jq -r "$G[] | select(.\"@id\"==\"./\") | .license
+    | if type==\"object\" then .\"@id\" else . end
+    | if type==\"string\" then . else \"none stated\" end" ro-crate-metadata.json)
 log "run spec: $MAIN, command $(echo "$SPEC" | jq -c '."reprorun:command"')"
 
 # --- 4. datasets: by name from the provider's area, never by path ----------
@@ -171,11 +176,6 @@ jq -n --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMEN
     run:{network_observed:$net, started_utc:$s, ended_utc:$e},
     signed:false}' > "$OUT/runner-manifest.json"
 
-# name, description, datePublished and license are mandatory in RO-Crate 1.1. The
-# runner does not decide on a licence; it repeats what the submitted crate states.
-LICENSE=$(jq -r "$G[] | select(.\"@id\"==\"./\") | .license
-    | if type==\"object\" then .\"@id\" else . end
-    | if type==\"string\" then . else \"none stated\" end" ro-crate-metadata.json)
 jq -n --arg license "Licence stated by the submitted crate: $LICENSE" \
       --arg profile "$PROFILE_ID" --arg crate "$META_SHA" --arg env "$ENVIRONMENT" \
       --arg main "$MAIN" --arg s "$STARTED" --arg e "$ENDED" --arg digest "$RUN_DIGEST" \

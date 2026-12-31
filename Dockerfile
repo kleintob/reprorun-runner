@@ -13,7 +13,7 @@ ENV LC_ALL=C \
     TZ=UTC \
     HOME=/tmp \
     RR_ENVIRONMENT=reprorun/r-4.5.1-fixest@0.1 \
-    RR_RUNNER_VERSION=0.1.1
+    RR_RUNNER_VERSION=0.1.2
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
